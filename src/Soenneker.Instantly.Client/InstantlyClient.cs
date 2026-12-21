@@ -14,11 +14,17 @@ namespace Soenneker.Instantly.Client;
 /// <inheritdoc cref="IInstantlyClient" />
 public sealed class InstantlyClient : IInstantlyClient
 {
-    private const string _prodBaseUrl = "https://api.instantly.ai/api/v2/";
+    private static readonly Uri _prodBaseAddress = new("https://api.instantly.ai/api/v2/");
 
     private readonly IHttpClientCache _httpClientCache;
     private readonly string _authHeaderValue;
-    private readonly string _clientId = $"{nameof(InstantlyClient)}:{Guid.NewGuid():N}";
+    private static readonly string _prefix = nameof(InstantlyClient) + ":" + System.Security.Cryptography.RandomNumberGenerator.GetHexString(16, lowercase: true);
+    private static long _nextId;
+    private readonly string _clientId = string.Create(_prefix.Length + 16, Interlocked.Increment(ref _nextId), static (buffer, id) =>
+    {
+        _prefix.AsSpan().CopyTo(buffer);
+        id.TryFormat(buffer[_prefix.Length..], out _, "x16");
+    });
 
     public InstantlyClient(IHttpClientCache httpClientCache, IConfiguration configuration)
     {
@@ -34,7 +40,7 @@ public sealed class InstantlyClient : IInstantlyClient
         // No closure: state passed explicitly + static lambda
         return _httpClientCache.Get(_clientId, _authHeaderValue, static authHeaderValue => new HttpClientOptions
         {
-            BaseAddress = new Uri(_prodBaseUrl),
+            BaseAddress = _prodBaseAddress,
             DefaultRequestHeaders = new Dictionary<string, string>(1)
             {
                 { "Authorization", authHeaderValue }
