@@ -18,13 +18,7 @@ public sealed class InstantlyClient : IInstantlyClient
 
     private readonly IHttpClientCache _httpClientCache;
     private readonly string _authHeaderValue;
-    private static readonly string _prefix = nameof(InstantlyClient) + ":" + System.Security.Cryptography.RandomNumberGenerator.GetHexString(16, lowercase: true);
-    private static long _nextId;
-    private readonly string _clientId = string.Create(_prefix.Length + 16, Interlocked.Increment(ref _nextId), static (buffer, id) =>
-    {
-        _prefix.AsSpan().CopyTo(buffer);
-        id.TryFormat(buffer[_prefix.Length..], out _, "x16");
-    });
+    private readonly string _clientId = $"{nameof(InstantlyClient)}:{Guid.NewGuid():N}";
 
     public InstantlyClient(IHttpClientCache httpClientCache, IConfiguration configuration)
     {
